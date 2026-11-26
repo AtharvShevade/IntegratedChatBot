@@ -1326,6 +1326,24 @@ def find_matching_allowed_values(reported_value: str, allowed_values: list[str])
     return matches
 
 
+def _split_enumeration(text: str) -> list[str]:
+    """The allowed values of an enumeration list, split on the commas that separate them: a comma inside brackets belongs to
+    the value ('C) Others (If others, then the same ...)' is one option, not two)."""
+    out, cur, depth = [], [], 0
+    for ch in text or "":
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}" and depth:
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(ch)
+    out.append("".join(cur).strip())
+    return [v for v in out if v]
+
+
 def _join_with_and(items: list[str]) -> str:
     """'A, B, and C' — an Oxford-comma list, used for the enumeration
     allowed-options sentence. Never drops or reorders an item."""
@@ -1369,10 +1387,16 @@ def _build_fallback_business_explanation(err: dict) -> str:
         # group(2) is already the content BETWEEN the brackets ('[' and ']'
         # are matched but not captured), so the allowed-options list never
         # carries the square brackets to begin with.
-        allowed_values = [v.strip() for v in enum_m.group(2).split(",") if v.strip()]
+        allowed_values = _split_enumeration(enum_m.group(2))
         options_text = _join_with_and(allowed_values)
+        # An entry that is an allowed option apart from spaces, case or punctuation is still invalid (the match is exact):
+        # say which option it was meant to be, so the difference is not a mystery.
+        squash = lambda t: _re_fb.sub(r"[^a-z0-9]", "", t.lower())            # noqa: E731
+        near = next((a for a in allowed_values if squash(a) == squash(bad_value) and a != bad_value), "")
+        hint = (f"It differs from the allowed option '{near}' only in spaces or punctuation, and must match it exactly. "
+                if near else "")
         return (
-            f"The entered value '{bad_value}' is **Invalid**. "
+            f"The entered value '{bad_value}' is **Invalid**. {hint}"
             f"The allowed options are **{options_text}**."
         )
 

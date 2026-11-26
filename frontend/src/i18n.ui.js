@@ -248,6 +248,8 @@ export const UI = {
   'errors.howToFix':            { en: 'How to fix', fr: 'Comment corriger', ar: 'كيفية الإصلاح', hi: 'कैसे ठीक करें' },
   'errors.dimensionalTitle':    { en: 'Dimensional Validation Errors', fr: 'Erreurs de validation dimensionnelle', ar: 'أخطاء التحقق البُعدي', hi: 'आयामी सत्यापन त्रुटियाँ' },
   'errors.columns.dbTableName': { en: 'Table/Sheet Name', fr: 'Nom de table/feuille', ar: 'اسم الجدول/الورقة', hi: 'तालिका/शीट नाम' },
+  'errors.columns.tableName':   { en: 'Table Name', fr: 'Nom de table', ar: 'اسم الجدول', hi: 'तालिका नाम' },
+  'errors.columns.sheetName':   { en: 'Sheet Name', fr: 'Nom de feuille', ar: 'اسم الورقة', hi: 'शीट नाम' },
   'errors.columns.rowLabel':    { en: 'Row', fr: 'Ligne', ar: 'الصف', hi: 'पंक्ति' },
   'errors.columns.rowLabels':   { en: 'Row Label(s)', fr: 'Libellé(s) de ligne', ar: 'تسمية/تسميات الصف', hi: 'पंक्ति लेबल' },
   'errors.columns.cellCode':    { en: 'Cell Code', fr: 'Code de cellule', ar: 'رمز الخلية', hi: 'सेल कोड' },

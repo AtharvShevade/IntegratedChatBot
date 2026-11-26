@@ -44,3 +44,39 @@ def test_apply_fills_the_table_info_and_says_what_the_table_holds(monkeypatch):
 def test_nothing_is_located_for_an_excel_return_or_without_a_repository(monkeypatch):
     assert sl.locate_all([], "f.html", "repo") == {}
     assert sl.locate_all([{"line_no": 1}], "f.html", None) == {}
+
+
+def test_workbook_cell_wording(monkeypatch):
+    base = {"table": "Sheet1", "column": "C7", "row_label": "", "cell": "C7", "context": "", "held": None, "candidates": 1, "excel": True}
+    errs = lambda: [{"actualValue": "abc", "explanation": "Bad."}]
+    monkeypatch.setattr(sl, "locate_all", lambda *a, **k: {0: {**base, "state": "CONFIRMED", "template": False}})
+    assert sl.apply(errs(), "f", "r")[0]["explanation"] == "Bad. **The return has abc; the cell holds abc in Sheet1!C7.**"
+    monkeypatch.setattr(sl, "locate_all", lambda *a, **k: {0: {**base, "state": "UNCONFIRMED", "template": True}})
+    assert sl.apply(errs(), "f", "r")[0]["explanation"] == "Bad. **The return has abc; this item is reported at Sheet1!C7.**"
+    monkeypatch.setattr(sl, "locate_all", lambda *a, **k: {0: {**base, "state": "UNCONFIRMED", "template": False, "candidates": 2, "cell": "C7 / D7"}})
+    assert sl.apply(errs(), "f", "r")[0]["explanation"].endswith("**The return has abc. Check Sheet1: C7 / D7.**")
+
+
+def test_a_cell_the_error_file_already_named_is_kept(monkeypatch):
+    monkeypatch.setattr(sl, "locate_all", lambda *a, **k: {0: {"table": "T", "column": "C", "row_label": "", "cell": "C", "context": "",
+                                                              "state": "CONFIRMED", "held": None, "candidates": 1, "excel": False, "template": False}})
+    errs = [{"actualValue": "1", "explanation": "x", "table_info": {"db_table_name": "Own", "cell_code": "A1"}}]
+    assert sl.apply(errs, "f", "r")[0]["explanation"] == "x" and errs[0]["table_info"]["db_table_name"] == "Own"
+
+
+def test_a_context_error_is_traced_to_the_items_that_use_the_context(tmp_path):
+    p = tmp_path / "x_Instance.xml"
+    lines = ["<r>", "<xbrli:context id='c1'>", "<xbrli:entity>", "<xbrli:segment>", "</xbrli:segment>", "</xbrli:entity>", "</xbrli:context>",
+             "<xbrli:context id='c2'>", "<xbrli:entity/>", "</xbrli:context>",
+             "<rbi:Items contextRef='c1' unitRef='PURE'>5</rbi:Items>", "<rbi:Other contextRef='c2'>7</rbi:Other>", "</r>", ""]
+    p.write_text(chr(10).join(lines), encoding="utf-8")
+    assert sl._context_at_line(str(p), 5) == "c1" and sl._context_at_line(str(p), 11) is None
+    assert sl._facts_of_context(str(p), "c1") == [("Items", "c1", "5")]
+
+
+def test_context_error_sentence(monkeypatch):
+    loc = {"table": "S", "column": "C7", "row_label": "", "cell": "S!C7 / S!D7", "context": "ctx9", "state": "CONTEXT", "held": None,
+           "candidates": 2, "excel": True, "template": True}
+    monkeypatch.setattr(sl, "locate_all", lambda *a, **k: {0: loc})
+    out = sl.apply([{"actualValue": "xbrli:segment", "explanation": "Bad."}], "f", "r")
+    assert out[0]["explanation"] == "Bad. **The empty segment is in context ctx9, used by the item(s) reported at S!C7 / S!D7.**"

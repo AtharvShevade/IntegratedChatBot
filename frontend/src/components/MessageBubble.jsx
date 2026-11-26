@@ -1148,7 +1148,8 @@ function ErrorDetailsTablePanel({ details, downloadUrl, downloadLabel, errorMess
       ti.validation_error || err.message || err.col_0 || err.title || ''
     ).toString().trim()
     const explanation = (err.explanation || '').toString().trim()
-    return { idx: i, db_table_name, row_label, context, cell_code, validation_error, explanation }
+    const location_kind = (ti.location_kind || '').toString()
+    return { idx: i, db_table_name, row_label, context, cell_code, validation_error, explanation, location_kind }
   }), [details])
 
   const filteredRows = tableRows.filter(
@@ -1161,6 +1162,11 @@ function ErrorDetailsTablePanel({ details, downloadUrl, downloadLabel, errorMess
   const hasBacktrackedData = filteredRows.some(
     (r) => r.db_table_name || r.row_label || r.cell_code
   )
+  // One heading for the first column: a table (database return), a sheet (Excel return), or both words when the rows mix.
+  const locationKinds = new Set(filteredRows.filter((r) => r.db_table_name).map((r) => r.location_kind || 'any'))
+  const locationHeading = locationKinds.size === 1 && locationKinds.has('table') ? t('errors.columns.tableName')
+    : locationKinds.size === 1 && locationKinds.has('sheet') ? t('errors.columns.sheetName')
+    : t('errors.columns.dbTableName')
 
   const explanationCell = (explanation) => (
     explanation
@@ -1185,7 +1191,7 @@ function ErrorDetailsTablePanel({ details, downloadUrl, downloadLabel, errorMess
             <thead>
               {hasBacktrackedData ? (
                 <tr>
-                  <th>{t('errors.columns.dbTableName')}</th>
+                  <th>{locationHeading}</th>
                   <th>{t('errors.columns.rowLabel')}</th>
                   <th>{t('errors.columns.cellCode')}</th>
                   <th>{t('errors.columns.error')}</th>
