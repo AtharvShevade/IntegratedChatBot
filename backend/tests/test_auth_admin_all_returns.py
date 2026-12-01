@@ -63,3 +63,12 @@ def test_admin_role_id_comes_from_env(repo, monkeypatch):
     auth_service._cache.clear()
     assert auth_service.get_allowed_form_ids("maker") == {"1001", "1002", "1003"}
     assert auth_service.get_allowed_form_ids("boss") == set()
+
+
+def test_admin_gets_every_return_when_the_master_uses_row_elements(repo, tmp_path):
+    """6.0 keeps its return masters as <Row Id=...>, not <Return Id=...>."""
+    db = tmp_path / "DataBase"
+    (db / "Returns.xml").write_text('<Document><Row Id="2001"/><Row Id="2002"/></Document>', encoding="utf-8")
+    auth_service._cache.clear()
+    auth_service._nx_cache.clear()
+    assert auth_service.get_allowed_form_ids("boss") == {"2001", "2002"}

@@ -222,7 +222,9 @@ def _all_return_ids(non_xbrl: bool) -> set[str]:
     if root is None:
         logger.warning("[AUTH] admin: cannot load %s — no returns resolved", path)
         return set()
-    return {r.attrib.get("Id", "").strip() for r in root.iter("Return") if r.attrib.get("Id", "").strip()}
+    # 5.5's return masters hold <Return Id=...> elements; 6.0's (Return.xml, NonXBRLReturn.xml) hold <Row Id=...>. Read either, or the
+    # admin of a 6.0 repo would get no returns at all and be refused every report.
+    return {r.attrib.get("Id", "").strip() for r in root.iter() if r.tag in ("Return", "Row") and r.attrib.get("Id", "").strip()}
 
 
 def _lookup(login_id: str, forms_attr: str | None = None) -> set[str] | None:
