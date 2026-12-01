@@ -27,7 +27,16 @@ from backend.services.llm_service import _EXTRACT_SYSTEM_PROMPT  # noqa: E402
 # The arms. `local` here means "the Ollama daemon on this machine", which is
 # how a -cloud tag is reached -- the daemon proxies it to ollama.com; the model
 # itself never lands on disk.
-DEPLOYED_BASE = "http://3.109.51.228/OllamaProxy"
+import os as _os
+
+# BENCH_BASE lets the benchmark reach the https endpoint the server now uses (the plain-http IP redirects). TLS is always
+# verified: HOST_OVERRIDES (backend/host_overrides.py) maps the certificate's host name to the proxy IP, as the backend does.
+try:
+    from backend import host_overrides as _ho
+    _ho.install()
+except Exception:  # noqa: BLE001 - the benchmark still runs where the name resolves normally
+    pass
+DEPLOYED_BASE = _os.getenv("BENCH_BASE", "http://3.109.51.228/OllamaProxy")
 CLOUD_BASE = "http://127.0.0.1:11434"
 
 
@@ -45,7 +54,7 @@ def extract(query: str, model: str, base_url: str, timeout: float = 120.0) -> di
     }
     started = time.perf_counter()
     try:
-        resp = httpx.post(f"{base_url}/api/chat", json=payload, timeout=timeout)
+        resp = httpx.post(f"{base_url}/api/chat", json=payload, timeout=timeout, follow_redirects=True)
         elapsed = (time.perf_counter() - started) * 1000.0
         if resp.status_code != 200:
             return {"ok": False, "latency_ms": elapsed, "error": f"http {resp.status_code}",

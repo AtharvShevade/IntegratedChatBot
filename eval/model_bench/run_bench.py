@@ -34,6 +34,8 @@ ARMS = {
     # deployed proxy as TRANSLATION_MODEL, so it is run as an explicitly
     # labelled self-hosted stand-in -- NOT as a silent substitute for the
     # cloud model that was asked for.
+    # Can the chat model (OLLAMA_MODEL) also do extraction, so one model could serve both roles?
+    "llama31":      {"model": "llama3.1:latest",  "base": DEPLOYED_BASE, "where": "deployed proxy"},
     "qwen3_14b":    {"model": "qwen3:14b",        "base": DEPLOYED_BASE, "where": "deployed proxy (NOT cloud)", "timeout": 300.0},
 }
 
